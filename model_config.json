@@ -1,0 +1,14 @@
+{
+  "backbone_name": "EfficientNetB0",
+  "image_size": [
+    300,
+    300
+  ],
+  "class_names": [
+    "No_DR",
+    "Mild",
+    "Moderate",
+    "Severe",
+    "Proliferative_DR"
+  ]
+}
