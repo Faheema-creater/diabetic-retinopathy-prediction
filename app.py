@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import cv2
+import gdown
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -18,11 +19,24 @@ from tensorflow import keras
 ROOT_DIR = Path(__file__).resolve().parent
 MODEL_PATH = ROOT_DIR / "best_model.keras"
 CONFIG_PATH = ROOT_DIR / "model_config.json"
+MODEL_FILE_ID = "1LizOf8sR-9Tn7tbMb3MVEivhDk451UXD"
 DEFAULT_CLASS_NAMES = ("No_DR", "Mild", "Moderate", "Severe", "Proliferative_DR")
-DEFAULT_IMAGE_SIZE = (224, 224)
+DEFAULT_IMAGE_SIZE = (300, 300)
+
+
+def ensure_model_downloaded() -> None:
+    """Download the trained model from Google Drive if not present locally."""
+    if MODEL_PATH.is_file():
+        return
+    if not MODEL_FILE_ID or MODEL_FILE_ID == "PASTE_YOUR_GOOGLE_DRIVE_FILE_ID_HERE":
+        st.error("Google Drive MODEL_FILE_ID is not configured in app.py.")
+        st.stop()
+    with st.spinner("Downloading trained model from Google Drive (first run only)..."):
+        gdown.download(id=MODEL_FILE_ID, output=str(MODEL_PATH), quiet=False)
 
 
 def crop_black_borders(image_rgb: np.ndarray, tolerance: int = 10) -> np.ndarray:
+    """Crop outer black margins around the circular retinal fundus."""
     gray = cv2.cvtColor(image_rgb, cv2.COLOR_RGB2GRAY)
     mask = gray > tolerance
     if not np.any(mask):
@@ -34,8 +48,8 @@ def crop_black_borders(image_rgb: np.ndarray, tolerance: int = 10) -> np.ndarray
 
 
 def enhance_contrast(image_rgb: np.ndarray) -> np.ndarray:
-    image_rgb = crop_black_borders(image_rgb)
     """Apply CLAHE to the luminance channel of an RGB image."""
+    image_rgb = crop_black_borders(image_rgb)
     lab_image = cv2.cvtColor(image_rgb, cv2.COLOR_RGB2LAB)
     lightness, a_channel, b_channel = cv2.split(lab_image)
     clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
@@ -125,8 +139,9 @@ def main() -> None:
         "a substitute for professional eye-care advice."
     )
 
+    ensure_model_downloaded()
     if not MODEL_PATH.is_file():
-        st.error("Model not found. Train it first by running `python train.py`.")
+        st.error("Failed to download `best_model.keras` from Google Drive.")
         st.stop()
 
     backbone_name, image_size, class_names = load_model_settings()
@@ -196,3 +211,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+
